@@ -1,0 +1,209 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#090909" />
+  <title>Access Terminal</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090909;
+      --panel: #111;
+      --line: #303030;
+      --muted: #929292;
+      --text: #f2f2f2;
+      --accent: #d7d7d7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 50% 0%, #202020 0, transparent 42%),
+        var(--bg);
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    .terminal {
+      width: min(100%, 520px);
+      padding: 34px;
+      background: rgba(17, 17, 17, .96);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 22px 70px rgba(0, 0, 0, .55);
+    }
+    .topline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 30px;
+      color: var(--muted);
+      font: 12px/1.4 Consolas, monospace;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #bdbdbd;
+      box-shadow: 0 0 12px rgba(220, 220, 220, .55);
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(27px, 6vw, 38px);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+    .subtitle {
+      margin: 0 0 30px;
+      color: var(--muted);
+      font: 14px/1.7 Consolas, monospace;
+    }
+    label {
+      display: block;
+      margin-bottom: 10px;
+      color: #c7c7c7;
+      font: 12px Consolas, monospace;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+    input {
+      width: 100%;
+      padding: 16px;
+      border: 1px solid #414141;
+      border-radius: 7px;
+      outline: none;
+      background: #080808;
+      color: var(--text);
+      font: 16px Consolas, monospace;
+      letter-spacing: 2px;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    input:focus {
+      border-color: #bdbdbd;
+      box-shadow: 0 0 0 3px rgba(220, 220, 220, .08);
+    }
+    input::placeholder { color: #555; letter-spacing: 1px; }
+    .status {
+      min-height: 24px;
+      margin: 14px 0 0;
+      color: var(--muted);
+      font: 12px/1.6 Consolas, monospace;
+    }
+    .status.success { color: #e5e5e5; }
+    .status.error { color: #b5b5b5; }
+    .download-button {
+      display: none;
+      width: 100%;
+      margin-top: 18px;
+      padding: 14px 18px;
+      border: 1px solid #dedede;
+      border-radius: 7px;
+      background: #dedede;
+      color: #090909;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+    }
+    .download-button:hover { background: #fff; }
+    .footer {
+      margin-top: 34px;
+      padding-top: 17px;
+      border-top: 1px solid #292929;
+      color: #626262;
+      font: 10px Consolas, monospace;
+      letter-spacing: 1px;
+      text-align: center;
+    }
+    @media (max-width: 480px) {
+      .terminal { padding: 25px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="terminal">
+    <div class="topline"><span class="dot"></span> Secure access // online</div>
+    <h1>Access Terminal</h1>
+    <p class="subtitle">A file is waiting. Enter the correct access word to unlock it.</p>
+
+    <form id="accessForm">
+      <label for="accessWord">Access word</label>
+      <input
+        id="accessWord"
+        type="password"
+        placeholder="TYPE THE WORD..."
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck="false"
+        required
+      />
+    </form>
+    <p id="status" class="status" aria-live="polite">&gt; Waiting for input...</p>
+    <button id="downloadAgain" class="download-button" type="button">DOWNLOAD PYTHON FILE</button>
+
+    <div class="footer">DARK WOLF TEAM // RESTRICTED FILE</div>
+  </main>
+
+  <script>
+    // 1) Change this to the word that should unlock the download.
+    const SECRET_WORD = "anas rgeui";
+
+    const input = document.getElementById("accessWord");
+    const accessForm = document.getElementById("accessForm");
+    const status = document.getElementById("status");
+    const downloadAgain = document.getElementById("downloadAgain");
+    let unlocked = false;
+
+    function downloadPython() {
+      const link = document.createElement("a");
+      link.href = "./script.py";
+      link.download = "script.py";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
+
+    function checkAccess() {
+      const entered = input.value.trim().toUpperCase();
+      const expected = SECRET_WORD.trim().toUpperCase();
+
+      if (entered === expected && !unlocked) {
+        unlocked = true;
+        status.textContent = "> ACCESS GRANTED. Starting download...";
+        status.className = "status success";
+        downloadAgain.style.display = "block";
+        downloadPython();
+      } else if (!unlocked && entered.length) {
+        status.textContent = "> ACCESS DENIED. Check the word and try again.";
+        status.className = "status error";
+      } else if (!unlocked) {
+        status.textContent = "> Waiting for input...";
+        status.className = "status";
+      }
+    }
+
+    // Verify as the user types so a correct word starts the download immediately.
+    input.addEventListener("input", () => {
+      const entered = input.value.trim().toUpperCase();
+      if (entered === SECRET_WORD.trim().toUpperCase()) checkAccess();
+      else if (!unlocked) {
+        status.textContent = entered ? "> Checking access word..." : "> Waiting for input...";
+        status.className = "status";
+      }
+    });
+
+    // Enter also gives a clear result when the word is wrong.
+    accessForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      checkAccess();
+    });
+
+    downloadAgain.addEventListener("click", downloadPython);
+  </script>
+</body>
+</html>
