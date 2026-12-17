@@ -28,7 +28,27 @@
       color: var(--text);
       font-family: Arial, Helvetica, sans-serif;
     }
+    .tifinagh-background {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      user-select: none;
+      z-index: 0;
+    }
+    .tifinagh-glyph {
+      position: absolute;
+      color: rgba(220, 220, 220, .13);
+      font: 30px/1.2 "Segoe UI", sans-serif;
+      animation: drift var(--duration) ease-in-out var(--delay) infinite alternate;
+    }
+    @keyframes drift {
+      from { transform: translate3d(-12px, 10px, 0) rotate(-10deg); }
+      to { transform: translate3d(16px, -22px, 0) rotate(12deg); }
+    }
     .terminal {
+      position: relative;
+      z-index: 1;
       width: min(100%, 520px);
       padding: 34px;
       background: rgba(17, 17, 17, .96);
@@ -84,6 +104,25 @@
       letter-spacing: 2px;
       transition: border-color .2s, box-shadow .2s;
     }
+    .password-wrap { position: relative; }
+    .password-wrap input { padding-right: 54px; }
+    .toggle-password {
+      position: absolute;
+      top: 50%;
+      right: 10px;
+      display: grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      transform: translateY(-50%);
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: #aaa;
+      cursor: pointer;
+    }
+    .toggle-password:hover, .toggle-password:focus-visible { color: #fff; }
+    .toggle-password svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; }
     input:focus {
       border-color: #bdbdbd;
       box-shadow: 0 0 0 3px rgba(220, 220, 220, .08);
@@ -123,9 +162,13 @@
     @media (max-width: 480px) {
       .terminal { padding: 25px 20px; }
     }
+    @media (prefers-reduced-motion: reduce) {
+      .tifinagh-glyph { animation: none; }
+    }
   </style>
 </head>
 <body>
+  <div id="tifinaghBackground" class="tifinagh-background" aria-hidden="true"></div>
   <main class="terminal">
     <div class="topline"><span class="dot"></span> Secure access // online</div>
     <h1>Access Terminal</h1>
@@ -133,15 +176,20 @@
 
     <form id="accessForm">
       <label for="accessWord">Access word</label>
-      <input
-        id="accessWord"
-        type="password"
-        placeholder="TYPE THE WORD..."
-        autocomplete="off"
-        autocapitalize="characters"
-        spellcheck="false"
-        required
-      />
+      <div class="password-wrap">
+        <input
+          id="accessWord"
+          type="password"
+          placeholder="TYPE THE WORD..."
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          required
+        />
+        <button id="togglePassword" class="toggle-password" type="button" aria-label="Show password" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
     </form>
     <p id="status" class="status" aria-live="polite">&gt; Waiting for input...</p>
     <button id="downloadAgain" class="download-button" type="button">DOWNLOAD PYTHON FILE</button>
@@ -157,7 +205,28 @@
     const accessForm = document.getElementById("accessForm");
     const status = document.getElementById("status");
     const downloadAgain = document.getElementById("downloadAgain");
+    const togglePassword = document.getElementById("togglePassword");
+    const tifinaghBackground = document.getElementById("tifinaghBackground");
     let unlocked = false;
+
+    togglePassword.addEventListener("click", () => {
+      const showing = input.type === "password";
+      input.type = showing ? "text" : "password";
+      togglePassword.setAttribute("aria-label", showing ? "Hide password" : "Show password");
+      togglePassword.setAttribute("aria-pressed", String(showing));
+    });
+
+    const tifinaghLetters = Array.from("ⴰⴱⴳⴷⴹⴻⴼⴽⵀⵃⵄⵅⵇⵉⵊⵍⵎⵏⵓⵔⵕⵖⵙⵚⵛⵜⵟⵡⵢⵣⵥ");
+    for (let index = 0; index < 24; index += 1) {
+      const glyph = document.createElement("span");
+      glyph.className = "tifinagh-glyph";
+      glyph.textContent = tifinaghLetters[index % tifinaghLetters.length];
+      glyph.style.left = `${(index * 37 + 8) % 96}%`;
+      glyph.style.top = `${(index * 61 + 5) % 94}%`;
+      glyph.style.setProperty("--duration", `${16 + (index % 7) * 3}s`);
+      glyph.style.setProperty("--delay", `${-index * 1.2}s`);
+      tifinaghBackground.appendChild(glyph);
+    }
 
     function downloadPython() {
       const link = document.createElement("a");
